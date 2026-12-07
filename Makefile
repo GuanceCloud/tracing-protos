@@ -52,6 +52,21 @@ sky_proto_dir     := ${sky_dir}
 sky_proto_files   = $(wildcard ${sky_proto_dir}/*/*.proto ${sky_proto_dir}/*/*/*.proto)
 sky_gen_dir       := ./skywalking-gen-go
 
+# generate proto for beacon security
+beacon_remote      := https://github.com/beacon-observability/beacon-spec
+beacon_tag         := 6135e24ed8a9926a58212a5ad41fd0056d5e610c
+beacon_dir         := beacon-spec
+beacon_proto_dir   := ${beacon_dir}/proto
+beacon_proto_files = $(wildcard ${beacon_proto_dir}/beacon/security/v1/*.proto)
+beacon_gen_dir     := ./beacon-security-gen-go
+beacon_module      := github.com/GuanceCloud/tracing-protos/beacon-security-gen-go
+beacon_go_mapping  := \
+	--go_opt=Mbeacon/security/v1/common.proto=${beacon_module}/v1 \
+	--go_opt=Mbeacon/security/v1/finding.proto=${beacon_module}/v1 \
+	--go_opt=Mbeacon/security/v1/sbom.proto=${beacon_module}/v1 \
+	--go_opt=Mbeacon/security/v1/export.proto=${beacon_module}/v1
+beacon_go_grpc_mapping := $(patsubst --go_opt=%,--go-grpc_opt=%,$(beacon_go_mapping))
+
 # protoc env configuration
 # "protoc": {
 #   "path": "/usr/local/bin/protoc",
@@ -78,7 +93,7 @@ define generate_proto
 endef
 
 .DEFAULT: gen-all
-gen-all: rm gen-opentelemetry gen-pinpoint gen-skywalking
+gen-all: rm gen-opentelemetry gen-pinpoint gen-skywalking gen-beacon-security
 
 .PHONY: gen-opentelemetry
 gen-opentelemetry: ${otel_dir}
@@ -107,8 +122,18 @@ gen-skywalking: ${sky_dir}
 ${sky_dir}:
 	git clone -v ${sky_remote}
 
+.PHONY: gen-beacon-security
+gen-beacon-security: ${beacon_dir}
+	@cd ${beacon_dir};git checkout -q ${beacon_tag}
+	@mkdir -p ${beacon_gen_dir}
+	${protoc} --proto_path=${beacon_proto_dir} --go_opt=paths=import --go_opt=module=${beacon_module} ${beacon_go_mapping} --go_out=${beacon_gen_dir} --go-grpc_opt=paths=import --go-grpc_opt=module=${beacon_module} ${beacon_go_grpc_mapping} --go-grpc_out=${beacon_gen_dir} ${beacon_proto_files}
+	@cd ${beacon_dir};git checkout -q main
+
+${beacon_dir}:
+	git clone -v ${beacon_remote}
+
 clean:
-	@rm -rf ${otel_gen_dir} ${pp_gen_dir} ${sky_gen_dir}
+	@rm -rf ${otel_gen_dir} ${pp_gen_dir} ${sky_gen_dir} ${beacon_gen_dir}
 
 rm:
-	@rm -rf ${otel_dir} ${pp_dir} ${sky_dir}
+	@rm -rf ${otel_dir} ${pp_dir} ${sky_dir} ${beacon_dir}

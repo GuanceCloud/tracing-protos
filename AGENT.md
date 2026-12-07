@@ -4,11 +4,12 @@
 
 This repository stores protobuf IDL inputs and generated Go bindings used by Datakit tracing integrations.
 
-It currently covers three tracer/protocol families:
+It currently covers four protocol families:
 
 - OpenTelemetry: upstream proto submodule `opentelemetry-proto`, generated module `opentelemetry-gen-go`
 - Pinpoint: upstream proto submodule `pinpoint-grpc-idl`, generated module `pinpoint-gen-go`
 - SkyWalking: upstream proto submodule `skywalking-data-collect-protocol`, generated module `skywalking-gen-go`
+- Beacon Security: upstream spec submodule `beacon-spec`, generated module `beacon-security-gen-go`
 
 The root of the repository is not a Go module. Each generated output directory is its own Go module.
 
@@ -19,28 +20,32 @@ The root of the repository is not a Go module. Each generated output directory i
 - `opentelemetry-proto`: OpenTelemetry proto submodule.
 - `pinpoint-grpc-idl`: Pinpoint proto submodule.
 - `skywalking-data-collect-protocol`: SkyWalking proto submodule.
+- `beacon-spec`: Beacon Security specification submodule.
 - `opentelemetry-gen-go`: generated Go module for OpenTelemetry proto files.
 - `pinpoint-gen-go`: generated Go module for Pinpoint proto files.
 - `skywalking-gen-go`: generated Go module for SkyWalking proto files.
+- `beacon-security-gen-go`: generated Go module for Beacon Security proto files.
 
 ## Generated Go Modules
 
 Generated module Go versions:
 
-- `opentelemetry-gen-go`: `go 1.19`
-- `pinpoint-gen-go`: `go 1.18`
-- `skywalking-gen-go`: `go 1.18`
+- `opentelemetry-gen-go`: `go 1.26`
+- `pinpoint-gen-go`: `go 1.26`
+- `skywalking-gen-go`: `go 1.26`
+- `beacon-security-gen-go`: `go 1.26`
 
-All three generated modules currently use:
+All four generated modules currently use:
 
-- `google.golang.org/grpc v1.56.2`
-- `google.golang.org/protobuf v1.31.0`
+- `google.golang.org/grpc v1.81.1`
+- `google.golang.org/protobuf v1.36.11`
 
 Module paths:
 
 - `github.com/GuanceCloud/tracing-protos/opentelemetry-gen-go`
 - `github.com/GuanceCloud/tracing-protos/pinpoint-gen-go`
 - `github.com/GuanceCloud/tracing-protos/skywalking-gen-go`
+- `github.com/GuanceCloud/tracing-protos/beacon-security-gen-go`
 
 The committed `.pb.go` files are generated code. Prefer changing upstream proto inputs and regenerating instead of hand-editing generated files, unless the task explicitly asks for a narrow generated-code patch.
 
@@ -64,6 +69,7 @@ Current upstream ref configuration in `Makefile`:
 - OpenTelemetry: `main`
 - Pinpoint: `v2.3.1-guance`
 - SkyWalking: `v9.4.0-guance`
+- Beacon Security: `6135e24ed8a9926a58212a5ad41fd0056d5e610c`
 
 Common commands:
 
@@ -72,6 +78,7 @@ make
 make gen-opentelemetry
 make gen-pinpoint
 make gen-skywalking
+make gen-beacon-security
 make clean
 make rm
 ```
@@ -85,6 +92,8 @@ Important behavior:
 - The Makefile checks out the configured ref before generation, then switches OpenTelemetry back to `main` and Pinpoint/SkyWalking back to `master`.
 - OpenTelemetry upstream proto files use `go.opentelemetry.io/proto/otlp/...` as `go_package`; keep the explicit `M...=github.com/GuanceCloud/tracing-protos/opentelemetry-gen-go/...` mappings in `Makefile` so generation lands in this repository.
 - OpenTelemetry generated bindings include profiles packages under `opentelemetry-gen-go/profiles/v1development` and `opentelemetry-gen-go/collector/profiles/v1development`.
+- Beacon Security proto files live under `beacon-spec/proto/beacon/security/v1`; the Makefile maps all four files into `github.com/GuanceCloud/tracing-protos/beacon-security-gen-go/v1`. The generated package name is `securityv1`.
+- Use `protoc-gen-go-grpc` v1.3.x for this repository. DataKit currently replaces gRPC with v1.51.0, which does not define `SupportPackageIsVersion9`; newer gRPC code generators would break the vendored build.
 
 ## Verification
 
@@ -102,6 +111,11 @@ go test ./...
 
 ```sh
 cd skywalking-gen-go
+go test ./...
+```
+
+```sh
+cd beacon-security-gen-go
 go test ./...
 ```
 
