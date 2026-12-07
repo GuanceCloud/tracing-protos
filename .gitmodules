@@ -7,3 +7,6 @@ url = git@github.com:CodapeWild/skywalking-data-collect-protocol.git
 [submodule "pinpoint-grpc-idl"]
 path = pinpoint-grpc-idl
 url = git@github.com:CodapeWild/pinpoint-grpc-idl.git
+[submodule "beacon-spec"]
+path = beacon-spec
+url = https://github.com/beacon-observability/beacon-spec.git
